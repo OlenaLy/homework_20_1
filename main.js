@@ -9,68 +9,92 @@
 Видалити завдання
 Відзначити як виконану
 Усі дані повинні зберегтися після перезавантаження сторінки. */
-// $(document).ready(function(){
 
-const addBtn = $('.form__btn');
-const todosUl = $('.js-todos__wrapper');
-const textInputUser = $('.js-form__input');
-
-
-// збереження LI
-function saveTodos(){
-    const todos = [];
-    $('.todo-item').each(function() {
-        todos.push({
-            text: $(this).find('.todo-item__description').text(),
-            checked: $(this).hasClass('todo-item__checked')
-        });
-    });
-    localStorage.setItem('todos', JSON.stringify(todos));
-}
-// створення LI
-function createTodoEl(text, checked = false){
-    const $li =  $('<li>',  {
-        class: 'todo-item' + (checked ? ' todo-item___checked' : '')
-    });
-    const $checkbox = $('<input>', { 
-        type: 'checkbox' 
-    }).prop('checked', checked);
-    const $span = $('<span>', { 
-        class: 'todo-item__description', text 
-    });
-    const $btn = $('<button>', { 
-        class: 'todo-item__delete', text: 'Видалити' 
-    });
-    $li.append($checkbox, $span, $btn).appendTo(todosUl);
-}
-// localStorage
-function loadTodos(){
-    todosUl.empty();
-    const todos = JSON.parse(localStorage.getItem('todos')) || [];
-    $.each(todos, function(_, todo) {createTodoEl(todo.text, todo.checked)});
-}
-loadTodos();
-
-// Додавання елемента
-addBtn.on('click', function (e) {
-    e.preventDefault();
-    const text = $.trim(textInputUser.val());
-    if (!text) {
-        alert('field cannot be empty!');
-        return;
+$(function () {
+    const addBtn = $('.form__btn');
+    const todosUl = $('.js--todos-wrapper');
+    const textInputUser = $('.js--form__input');
+  
+    if (!todosUl.length) {
+      console.error('Не знайдено .js--todos-wrapper у DOM');
+      return;
     }
-    createTodoEl(text);
-    saveTodos();
-    textInputUser.val('');
-})
+  
+    // Збереження у localStorage
+    function saveTodos() {
+      const todos = [];
+      $('.todo-item').each(function () {
+        todos.push({
+          text: $(this).find('.todo-item__description').text(),
+          checked: $(this).hasClass('todo-item--checked')
+        });
+      });
+      localStorage.setItem('todos', JSON.stringify(todos));
+    }
+  
+    // Створення елемента списку
+    function createTodoEl(text, checked = false) {
+      const $li = $('<li>', {
+        class: 'list-group-item todo-item' + (checked ? ' todo-item--checked' : '')
+      });
+  
+      const $checkbox = $('<input>', { type: 'checkbox' }).prop('checked', checked);
+      const $span = $('<span>', { class: 'todo-item__description', text: text });
+      const $btn = $('<button>', {
+        type: 'button',
+        class: 'btn btn-sm btn-danger todo-item__delete',
+        text: 'Видалити'
+      });
+  
+      $li.append($checkbox, ' ', $span, ' ', $btn).appendTo(todosUl);
+    }
+  
+    // Завантаження з localStorage
+    function loadTodos() {
+      todosUl.empty();
+      const todos = JSON.parse(localStorage.getItem('todos')) || [];
+      $.each(todos, function (_, todo) {
+        createTodoEl(todo.text, todo.checked);
+      });
+    }
+    loadTodos();
+  
+    // Додавання елемента
+    addBtn.on('click', function (e) {
+      e.preventDefault();
+      const text = $.trim(textInputUser.val());
+      if (!text) {
+        alert('Поле не може бути пустим!');
+        return;
+      }
+      createTodoEl(text);
+      saveTodos();
+      textInputUser.val('');
+    });
+  
+    // видалення
+    todosUl.on('click', '.todo-item__delete', function () {
+      $(this).closest('.todo-item').remove();
+      saveTodos();
+    });
+  
+    // зміна чекбокса
+    todosUl.on('change', 'input[type="checkbox"]', function () {
+      $(this).closest('.todo-item').toggleClass('todo-item--checked', this.checked);
+      saveTodos();
+    });
+  
+    if ($('#infoModal').length && typeof bootstrap !== 'undefined') {
+      const infoModal = new bootstrap.Modal($('#infoModal')[0]);
+  
+      todosUl.on('click', '.list-group-item', function (e) {
+        if ($(e.target).is('button') || $(e.target).is('input')) return;
+        const text = $.trim($(this).find('.todo-item__description').text() || $(this).text());
+        $('#infoModal .modal-body').text(text);
+        infoModal.show();
+      });
+    } else {
+      console.warn('Модалка не ініціалізована: перевір, чи підключено Bootstrap і чи є #infoModal');
+    }
+  });
 
-//видалення елемента
-todosUl.on('click', '.todo-item__delete',function(){
-    $(this).closest('.todo-item').remove();
-    saveTodos();
-});
-// зміна чекбокс
-todosUl.on('change', 'input[type="checkbox"]',function(){
-    $(this).closest('.todo-item').toggleClass('todo-item__checked', this.checked);
-    saveTodos();
-});
